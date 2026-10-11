@@ -1,0 +1,187 @@
+"""Static game tables and the realm files the site reads (never writes).
+
+Everything here is 1.12.1: races, classes, colours, equipment slots, zone
+names from the server's own AreaTable.dbc, live rates from mangosd.conf and
+the player-facing sections of the realm guide.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import struct
+import threading
+from pathlib import Path
+
+RACES = {1: "Human", 2: "Orc", 3: "Dwarf", 4: "Night Elf", 5: "Undead",
+         6: "Tauren", 7: "Gnome", 8: "Troll"}
+ALLIANCE = {1, 3, 4, 7}
+
+CLASSES = {1: "Warrior", 2: "Paladin", 3: "Hunter", 4: "Rogue", 5: "Priest",
+           7: "Shaman", 8: "Mage", 9: "Warlock", 11: "Druid"}
+# CSS class suffixes; the colours themselves live in style.css.
+CLASS_KEYS = {k: v.lower() for k, v in CLASSES.items()}
+
+QUALITY = {0: "poor", 1: "common", 2: "uncommon", 3: "rare", 4: "epic",
+           5: "legendary", 6: "artifact"}
+
+SLOTS = ["Head", "Neck", "Shoulder", "Shirt", "Chest", "Waist", "Legs", "Feet",
+         "Wrist", "Hands", "Finger", "Finger", "Trinket", "Trinket", "Back",
+         "Main hand", "Off hand", "Ranged", "Tabard"]
+
+
+def faction(race: int) -> str:
+    return "alliance" if race in ALLIANCE else "horde"
+
+
+def money(copper: int) -> tuple[int, int, int]:
+    copper = max(0, int(copper or 0))
+    return copper // 10000, copper // 100 % 100, copper % 100
+
+
+def duration(seconds: int) -> str:
+    seconds = max(0, int(seconds or 0))
+    d, rem = divmod(seconds, 86400)
+    h, rem = divmod(rem, 3600)
+    m = rem // 60
+    if d:
+        return f"{d}d {h}h {m}m"
+    if h:
+        return f"{h}h {m}m"
+    return f"{m}m"
+
+
+# --- files that change while the site runs: re-read when their mtime moves --
+
+class _Cached:
+    def __init__(self, path: Path | None, parse):
+        self.path, self.parse = path, parse
+        self.mtime = None
+        self.value = None
+        self.lock = threading.Lock()
+
+    def get(self):
+        if self.path is None:
+            return self.parse(None)
+        with self.lock:
+            try:
+                mtime = self.path.stat().st_mtime
+            except OSError:
+                return self.parse(None)
+            if mtime != self.mtime:
+                self.value, self.mtime = self.parse(self.path), mtime
+            return self.value
+
+
+def _read_zones(path: Path | None) -> dict[int, str]:
+    """AreaTable.dbc: WDBC header, fixed records, then a string block.
+    Field 0 is the area id and field 11 the English name (1.12 layout)."""
+    if path is None:
+        return {}
+    data = path.read_bytes()
+    magic, count, fields, size, _ = struct.unpack_from("<4s4I", data)
+    if magic != b"WDBC" or fields < 12:
+        return {}
+    strings = data[20 + count * size:]
+    zones = {}
+    for r in range(count):
+        rec = struct.unpack_from(f"<{fields}I", data, 20 + r * size)
+        off = rec[11]
+        end = strings.find(b"\0", off)
+        if 0 <= off < end:
+            zones[rec[0]] = strings[off:end].decode("utf-8", "replace")
+    return zones
+
+
+# Which mangosd.conf keys the site may show. Everything else in that file —
+# database passwords included — is never read into a page.
+RATE_KEYS = [
+    ("Rate.XP.Kill", "Experience from kills", "×"),
+    ("Rate.XP.Quest", "Experience from quests", "×"),
+    ("Rate.XP.Explore", "Experience from exploring", "×"),
+    ("Rate.Drop.Money", "Gold drops", "×"),
+    ("Rate.Drop.Item.Uncommon", "Uncommon item drops", "×"),
+    ("Rate.Drop.Item.Rare", "Rare item drops", "×"),
+    ("Rate.Drop.Item.Epic", "Epic item drops", "×"),
+    ("Rate.Rest.InGame", "Rested experience", "×"),
+    ("Rate.Reputation.Gain", "Reputation", "×"),
+    ("Rate.Honor", "Honor", "×"),
+    ("Rate.Talent", "Talent points per level", ""),
+    ("Rate.ClassSpell.Damage", "Class spell damage", "×"),
+    ("Rate.ClassSpell.Healing", "Class spell healing", "×"),
+    ("MaxPlayerLevel", "Level cap", ""),
+    ("PlayerLimit", "Player limit", ""),
+    ("Motd", "Message of the day", ""),
+]
+_ALLOWED = {k for k, _, _ in RATE_KEYS} | {"AiPlayerbot.MaxRandomBots",
+                                          "AiPlayerbot.RandomBotAutologin"}
+
+
+def _read_conf(path: Path | None) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if path is None:
+        return out
+    for line in path.read_text(errors="replace").splitlines():
+        m = re.match(r"\s*([A-Za-z][\w.]*)\s*=\s*(.*?)\s*$", line)
+        if m and m.group(1) in _ALLOWED:
+            out[m.group(1)] = m.group(2).strip('"')
+    return out
+
+
+# Realm guide sections a player wants; the rest is for whoever runs the box.
+GUIDE_SECTIONS = ["at-a-glance", "your-first-login", "the-starting-kit",
+                  "getting-around", "vendors-in-the-cities",
+                  "levelling-and-character-rules", "items-and-gear",
+                  "class-balance", "playerbots", "known-limits"]
+
+
+def _read_guide(path: Path | None) -> list[tuple[str, str, str]]:
+    """(id, title, inner html) for each wanted section of SERVER-GUIDE.html.
+
+    The file is generated by the realm's own make_guide_html.py, so it is
+    trusted markup; links that pointed at other local documents are unwrapped
+    because those files are not served here."""
+    if path is None:
+        return []
+    text = path.read_text(errors="replace")
+    out = []
+    for sid in GUIDE_SECTIONS:
+        m = re.search(rf'<section id="{sid}">(.*?)</section>', text, re.S)
+        if not m:
+            continue
+        inner = m.group(1)
+        t = re.search(r"<h2>(.*?)</h2>", inner, re.S)
+        title = html.unescape(re.sub("<[^>]+>", "", t.group(1))) if t else sid
+        body = re.search(r'<div class="body">(.*)</div>\s*$', inner, re.S)
+        body_html = body.group(1) if body else inner
+        body_html = re.sub(r'<a href="(?!https?://|#)[^"]*">(.*?)</a>', r"\1",
+                           body_html, flags=re.S)
+        out.append((sid, title, body_html))
+    # In-page links to sections left out (the admin half of the guide) go too.
+    kept = {sid for sid, _, _ in out}
+    return [(sid, title, re.sub(
+                r'<a href="#([^"]*)">(.*?)</a>',
+                lambda m: m.group(0) if m.group(1) in kept else m.group(2),
+                body, flags=re.S))
+            for sid, title, body in out]
+
+
+class RealmFiles:
+    def __init__(self, dbc_dir: Path | None, mangosd_conf: Path | None,
+                 bot_conf: Path | None, guide: Path | None):
+        self._zones = _Cached(dbc_dir / "AreaTable.dbc" if dbc_dir else None,
+                              _read_zones)
+        self._conf = _Cached(mangosd_conf, _read_conf)
+        self._bots = _Cached(bot_conf, _read_conf)
+        self._guide = _Cached(guide, _read_guide)
+
+    def zone(self, area_id: int) -> str:
+        return (self._zones.get() or {}).get(int(area_id or 0), "Unknown")
+
+    def conf(self) -> dict[str, str]:
+        merged = dict(self._conf.get() or {})
+        merged.update(self._bots.get() or {})
+        return merged
+
+    def guide(self) -> list[tuple[str, str, str]]:
+        return self._guide.get() or []

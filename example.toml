@@ -1,0 +1,36 @@
+# wowsite configuration. Copy to ~/.config/wowsite/site.toml and adjust.
+# ${name} in a path is replaced from [vars]; ${config_dir} is this file's folder.
+
+[vars]
+root = "/path/to/Classic/Server"
+
+[site]
+title   = "Classic Realm"
+tagline = "World of Warcraft 1.12.1"
+bind    = "127.0.0.1"     # "0.0.0.0" to serve the LAN (open the port in the firewall too)
+port    = 8090
+# Shown on the Connect page under "Get the client".
+client_note = "Ask the realm's admin for a copy of the 1.12.1 client."
+
+[database]
+# A [client] file for the least-privilege user made by tools/create-db-user.sh.
+defaults_file = "${config_dir}/db.cnf"
+realmd     = "classicrealmd"
+characters = "classiccharacters"
+world      = "classicmangos"
+
+[realm]
+id          = 1           # realmlist.id
+status_host = "127.0.0.1" # where the login/world ports are probed from here
+login_port  = 3724
+bot_prefix  = "RNDBOT"    # playerbot account names; kept out of player lists
+dbc_dir          = "${root}/bin/dbc"
+mangosd_conf     = "${root}/etc/mangosd.conf"
+aiplayerbot_conf = "${root}/etc/aiplayerbot.conf"
+guide_html       = "${root}/sql/custom/SERVER-GUIDE.html"
+
+[signup]
+enabled = true
+attempts_per_ip_hour = 10
+accounts_per_ip_hour = 3
+accounts_per_hour    = 30
