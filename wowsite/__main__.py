@@ -1,10 +1,15 @@
 """python -m wowsite [--config PATH]"""
 
 import argparse
+import signal
 import sys
 from pathlib import Path
 
 from .web import Config, serve
+
+
+def _interrupt(signum, frame):
+    raise KeyboardInterrupt
 
 
 def main() -> int:
@@ -15,6 +20,8 @@ def main() -> int:
     if not args.config.is_file():
         print(f"no config at {args.config} — copy example.toml there", file=sys.stderr)
         return 2
+    # SIGTERM (a supervisor's stop) ends the server the same way Ctrl+C does.
+    signal.signal(signal.SIGTERM, _interrupt)
     serve(Config(args.config))
     return 0
 

@@ -28,6 +28,15 @@ cp example.toml ~/.config/wowsite/site.toml   # then set [vars] root and [site]
 ./run.sh                                      # http://127.0.0.1:8090/
 ```
 
+Under a process supervisor (the wowadmin panel, for one), run
+`.venv/bin/python serve.py --config …` instead. The script's fixed path in the
+command line lets the supervisor recognise the process; `python -m` looks like
+any other Python program. SIGTERM stops it cleanly.
+
+`bind = "0.0.0.0"` listens on every interface and leaves reach to the
+firewall. With UFW's default DROP, nothing outside this machine gets in until
+port 8090 is allowed for the LAN.
+
 `create-db-user.sh` has to be run by an account that can GRANT; here that is
 the OS user over the MariaDB socket. It creates the `wowsite` user with only
 what the site needs:

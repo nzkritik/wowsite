@@ -736,7 +736,9 @@ def serve(cfg: Config) -> None:
     Handler.site = site
     httpd = ThreadingHTTPServer((cfg.bind, cfg.port), Handler)
     httpd.daemon_threads = True
-    print(f"{cfg.title}: http://{cfg.bind}:{cfg.port}/", flush=True)
+    where = (f"all interfaces, port {cfg.port}" if cfg.bind in ("0.0.0.0", "::")
+             else f"http://{cfg.bind}:{cfg.port}/")
+    print(f"{cfg.title} website on {where}", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
