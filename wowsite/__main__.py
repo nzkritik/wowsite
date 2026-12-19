@@ -22,6 +22,9 @@ def main() -> int:
         return 2
     # SIGTERM (a supervisor's stop) ends the server the same way Ctrl+C does.
     signal.signal(signal.SIGTERM, _interrupt)
+    # Windows: Ctrl+Break is a supervisor's polite stop there (wowadmin's).
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, _interrupt)
     serve(Config(args.config))
     return 0
 

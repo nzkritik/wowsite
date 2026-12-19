@@ -45,9 +45,12 @@ def e(value) -> str:
 
 class Config:
     def __init__(self, path: Path):
-        raw = tomllib.loads(path.read_text())
-        vars_ = {k: str(v) for k, v in raw.get("vars", {}).items()}
-        vars_.setdefault("config_dir", str(path.resolve().parent))
+        raw = tomllib.loads(path.read_text(encoding="utf-8-sig"))
+        # ${config_dir} may appear inside other [vars] (root = "${config_dir}/..")
+        config_dir = str(path.resolve().parent)
+        vars_ = {k: str(v).replace("${config_dir}", config_dir)
+                 for k, v in raw.get("vars", {}).items()}
+        vars_.setdefault("config_dir", config_dir)
 
         def p(value) -> Path | None:
             if not value:

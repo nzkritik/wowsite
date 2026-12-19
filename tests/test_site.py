@@ -260,3 +260,17 @@ class Http(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConfigPaths(unittest.TestCase):
+    def test_config_dir_inside_vars(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            cfg = Path(t) / "website" / "site.toml"
+            cfg.parent.mkdir()
+            cfg.write_text('[vars]\nroot = "${config_dir}/.."\n'
+                           '[site]\ntagline = "a \u00b7 b"\n'
+                           '[realm]\ndbc_dir = "${root}/dbc"\n', encoding="utf-8")
+            c = web.Config(cfg)
+            self.assertEqual(c.tagline, "a \u00b7 b")
+            self.assertEqual(c.files._zones.path.resolve(), (Path(t) / "dbc" / "AreaTable.dbc").resolve())
