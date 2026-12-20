@@ -1,5 +1,5 @@
 /* Classic realm site: dark leather, gold trim, parchment text.
-   Original CSS only — no game artwork. */
+   Original CSS; original artwork (banner, background, emblem) made with Z-Image Turbo — no game artwork. */
 
 :root {
   --bg: #0c0906;
@@ -36,9 +36,9 @@ body {
   color: var(--text);
   font: 400 1.125rem/1.55 var(--serif);
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(242, 160, 60, .16), transparent 70%),
-    radial-gradient(ellipse 60% 40% at 50% 110%, rgba(120, 60, 20, .18), transparent 70%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, .012) 0 2px, transparent 2px 6px),
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(242, 160, 60, .12), transparent 70%),
+    linear-gradient(rgba(12, 9, 6, .35), rgba(12, 9, 6, .35)),
+    url(/static/background.jpg) center / cover fixed,
     var(--bg);
 }
 
@@ -71,8 +71,18 @@ pre code { background: none; border: 0; padding: 0; }
   padding: 42px 0 26px;
   border-bottom: 1px solid #000;
   background:
-    linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, .55)),
-    radial-gradient(ellipse 50% 90% at 50% 0%, rgba(255, 190, 90, .14), transparent 70%);
+    radial-gradient(ellipse 45% 75% at 50% 45%, rgba(10, 7, 4, .55), transparent 75%),
+    linear-gradient(to bottom, rgba(0, 0, 0, .15), rgba(0, 0, 0, .7)),
+    url(/static/banner.jpg) center 40% / cover,
+    var(--bg2);
+  box-shadow: 0 1px 0 #5c4422, 0 6px 18px rgba(0, 0, 0, .6);
+}
+.emblem {
+  display: block;
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 6px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .8));
 }
 .wordmark {
   display: inline-block;
@@ -88,6 +98,7 @@ pre code { background: none; border: 0; padding: 0; }
 }
 .tagline {
   margin: .5em 0 .9em;
+  text-shadow: 0 1px 3px #000;
   font: 500 .85rem var(--display);
   letter-spacing: .25em;
   text-transform: uppercase;
