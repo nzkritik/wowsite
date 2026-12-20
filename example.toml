@@ -11,6 +11,9 @@ bind    = "127.0.0.1"     # "0.0.0.0" to serve the LAN (open the port in the fir
 port    = 8090
 # Shown on the Connect page under "Get the client".
 client_note = "Ask the realm's admin for a copy of the 1.12.1 client."
+# Optional line in the footer, e.g. who set this realm up; the link is optional.
+# credit     = "Repack by someone"
+# credit_url = "https://github.com/someone"
 
 [database]
 # A [client] file for the least-privilege user made by tools/create-db-user.sh.

@@ -275,6 +275,28 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class Credit(unittest.TestCase):
+    def render(self, extra):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "site.toml"
+            f.write_text('[site]\ntitle = "T"\n' + extra + '[database]\ndefaults_file = "/x"\n')
+            site = web.Site(web.Config(f))
+            site.status.get = lambda: {"login_up": False, "world_up": False}
+            return site.page("Home", "", None)
+
+    def test_credit_with_link(self):
+        html = self.render('credit = "Repack by nzkritik"\ncredit_url = "https://github.com/nzkritik"\n')
+        self.assertIn('<a href="https://github.com/nzkritik" rel="noopener noreferrer">Repack by nzkritik</a>', html)
+
+    def test_no_credit_by_default(self):
+        self.assertNotIn("Repack", self.render(""))
+
+    def test_unsafe_link_dropped(self):
+        html = self.render('credit = "<b>x</b>"\ncredit_url = "javascript:alert(1)"\n')
+        self.assertNotIn("javascript:", html)
+        self.assertIn("&lt;b&gt;x&lt;/b&gt;", html)
+
+
 class ConfigPaths(unittest.TestCase):
     def test_config_dir_inside_vars(self):
         import tempfile

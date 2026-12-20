@@ -65,6 +65,10 @@ class Config:
         self.bind = site.get("bind", "127.0.0.1")
         self.port = int(site.get("port", 8090))
         self.client_note = site.get("client_note", "")
+        # Optional footer credit, e.g. who built this copy of the realm.
+        self.credit = str(site.get("credit", ""))
+        url = str(site.get("credit_url", ""))
+        self.credit_url = url if url.startswith(("https://", "http://")) else ""
 
         dbc = raw.get("database", {})
         realm = raw.get("realm", {})
@@ -190,6 +194,10 @@ class Site:
              active: str = "") -> str:
         cfg, st = self.cfg, self.status.get()
         up = st["login_up"] and st["world_up"]
+        credit = ""
+        if cfg.credit:
+            credit = (f' <a href="{e(cfg.credit_url)}" rel="noopener noreferrer">{e(cfg.credit)}</a>.'
+                      if cfg.credit_url else f" {e(cfg.credit)}.")
         nav = [("/", "Home"), ("/server", "Server"), ("/online", "Who's online"),
                ("/connect", "Connect")]
         links = "".join(
@@ -235,7 +243,7 @@ class Site:
   <div class="links">{links}</div><div class="acct">{acct}</div>
 </div></nav>
 <main class="wrap">{flash}{body}</main>
-<footer><div class="wrap">{e(cfg.title)} · a private World of Warcraft 1.12.1 realm on CMaNGOS.
+<footer><div class="wrap">{e(cfg.title)} · a private World of Warcraft 1.12.1 realm on CMaNGOS.{credit}
 World of Warcraft is a trademark of Blizzard Entertainment; this site is not affiliated with it.</div></footer>
 </body>
 </html>"""
