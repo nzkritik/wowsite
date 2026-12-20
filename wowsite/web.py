@@ -167,10 +167,12 @@ def faction_badge(race: int) -> str:
 
 
 def stamp(ts) -> str:
+    # No-padding day formats (percent, dash, d) are glibc-only: ValueError on Windows.
     if isinstance(ts, datetime):
-        return ts.strftime("%-d %B %Y")
+        return f"{ts.day} {ts:%B %Y}"
     if ts:
-        return datetime.fromtimestamp(int(ts)).strftime("%-d %b %Y, %H:%M")
+        d = datetime.fromtimestamp(int(ts))
+        return f"{d.day} {d:%b %Y, %H:%M}"
     return "never"
 
 
@@ -215,12 +217,15 @@ class Site:
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="/static/style.css">
-<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/favicon.ico" sizes="any">
+<link rel="icon" href="/static/emblem.png" type="image/png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <script src="/static/site.js" defer></script>
 </head>
 <body>
 <header class="masthead">
   <div class="wrap">
+    <a href="/" aria-hidden="true" tabindex="-1"><img class="emblem" src="/static/emblem.png" alt="" width="84" height="84"></a>
     <a class="wordmark" href="/">{e(cfg.title)}</a>
     <p class="tagline">{e(cfg.tagline)}</p>
     <span class="pill {"up" if up else "down"}" data-live="pill">{"Realm online" if up else "Realm offline"}</span>

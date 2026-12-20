@@ -82,6 +82,19 @@ class Rules(unittest.TestCase):
         self.assertTrue(sec.csrf_ok(b, b.csrf))
 
 
+class Dates(unittest.TestCase):
+    def test_stamp(self):
+        from datetime import datetime
+        self.assertEqual(web.stamp(datetime(2026, 12, 5, 9, 30)), "5 December 2026")
+        self.assertRegex(web.stamp(1_765_000_000), r"^\d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d$")
+        self.assertEqual(web.stamp(0), "never")
+
+    def test_no_glibc_only_strftime(self):
+        # glibc-only no-padding formats raise ValueError on Windows (account page broke).
+        for f in Path(web.__file__).parent.glob("*.py"):
+            self.assertNotRegex(f.read_text(), r"%-[a-zA-Z]", f.name)
+
+
 class Files(unittest.TestCase):
     def test_area_table(self):
         strings = b"\0Elwynn Forest\0"
