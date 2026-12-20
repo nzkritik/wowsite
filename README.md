@@ -19,6 +19,15 @@ A website for a CMaNGOS Classic (1.12.1) realm:
 
 Python standard library plus PyMySQL. No templates and no JavaScript framework.
 
+## Who this is for
+
+The admin of a small private realm (yourself, family, a few friends) who
+wants players to make their own accounts and see their characters. It is
+written for the CMaNGOS Classic database layout; other cores' schemas differ.
+Provided as is, with no warranty. It speaks plain HTTP and lets anyone who
+can reach it create game accounts, so keep it on `127.0.0.1` or a trusted LAN
+unless you put it behind TLS and tighten the limits (see [Security](#security)).
+
 ## Run
 
 ```sh
@@ -89,3 +98,36 @@ echo 'PASSWORD' | tools/realmd_login.py ACCOUNT         # against the live realm
 and checks the server's proof. It is the end-to-end check that an account
 created on the site can log in to the game. The password is read from the
 terminal or stdin, never from argv.
+
+## Designed to work together
+
+These repositories are built and tested as one set:
+
+| Repository | Role |
+| --- | --- |
+| [local-classic-wow-server](https://github.com/nzkritik/local-classic-wow-server) | The realm: SQL, config, tools, packaging; pins the next three as submodules |
+| [mangos-classic](https://github.com/nzkritik/mangos-classic) (branch `custom`) | CMaNGOS Classic core with this realm's commits |
+| [playerbots](https://github.com/nzkritik/playerbots) (branch `custom`) | CMaNGOS PlayerBots with this realm's commits |
+| [cmangos/classic-db](https://github.com/cmangos/classic-db) | Stock world database, at the pinned commit |
+| [wowadmin](https://github.com/nzkritik/wowadmin) | Server control panel; account export/import |
+| [wowsite](https://github.com/nzkritik/wowsite) | Realm website: sign-up and account page |
+| [wowlauncher](https://github.com/nzkritik/wowlauncher) | Client launcher |
+
+The tested combination is the realm repository at a release tag, with the
+core, PlayerBots and world-database commits that tag pins, and the latest
+commit of wowadmin, wowsite and wowlauncher. Other combinations (upstream
+CMaNGOS or PlayerBots, another branch, a different world-database revision,
+older tools) may not compile, may fail the database updates, or may behave
+differently. Mix them at your own risk.
+
+wowsite reads the realmd, characters and world databases directly, so it
+follows the CMaNGOS Classic schema at the pinned commits. A different core
+revision can rename or move a column it reads.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
+
+Not affiliated with or endorsed by Blizzard Entertainment, nor by any
+emulator project. World of Warcraft is a trademark of Blizzard Entertainment.
+No Blizzard data is included.
